@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mysterymind-ai"
+version = "0.1.0"
+description = "Local-first, source-aware YouTube documentary automation"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.110,<1",
+  "uvicorn[standard]>=0.27,<1",
+  "svgwrite>=1.4,<2",
+  "CairoSVG>=2.7,<3",
+  "Pillow>=11,<14",
+  "numpy>=1.25,<3",
+  "moviepy>=2.0,<3",
+]
+
+[project.optional-dependencies]
+youtube = [
+  "google-auth-oauthlib>=1.2,<2",
+  "requests>=2.31,<3",
+]
+tts = ["piper-tts>=1.2,<2"]
+tamil = ["edge-tts>=7.0,<8"]
+dev = ["pytest>=8,<9", "ruff>=0.5,<1"]
+
+[project.scripts]
+mysterymind = "mysterymind.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["mysterymind*"]
+
+[tool.setuptools.package-data]
+mysterymind = ["render_cards.swift"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

@@ -1,0 +1,11 @@
+[Unit]
+Description=MysteryMind Tamil checkpointed generation worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/mysterymind
+EnvironmentFile=/data/mysterymind/config/channels/tamil.env
+ExecStart=/opt/mysterymind/scripts/run_tamil_daily.sh
+TimeoutStartSec=6h

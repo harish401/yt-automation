@@ -1,0 +1,17 @@
+# Runtime dashboard/API
+fastapi>=0.110,<1
+uvicorn[standard]>=0.27,<1
+
+# Optional: Google Desktop OAuth and resumable YouTube upload
+google-auth-oauthlib>=1.2,<2
+requests>=2.31,<3
+
+# Optional: Piper TTS runtime; licensed voice model is downloaded separately
+piper-tts>=1.2,<2
+
+# 2D documentary animation engine
+svgwrite>=1.4,<2
+CairoSVG>=2.7,<3
+Pillow>=11,<14
+numpy>=1.25,<3
+moviepy>=2.0,<3

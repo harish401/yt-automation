@@ -1,0 +1,65 @@
+{
+  "Science and mysteries": [
+    "Why Venus rotates in the opposite direction from most planets",
+    "What scientists know and do not know about ball lightning",
+    "How researchers search for life in the oceans beneath icy moons",
+    "Why the Fermi paradox is a question, not proof that aliens exist",
+    "How Earth's magnetic field changes over time",
+    "What makes deep ocean hydrothermal vents unusual ecosystems",
+    "How scientists estimate the age of the universe"
+  ],
+  "History": [
+    "How the Antikythera mechanism was discovered and studied",
+    "What the Rosetta Stone actually tells historians",
+    "How the Silk Road changed across different centuries",
+    "Why the Library of Alexandria became a lasting historical symbol",
+    "How medieval navigation worked before modern instruments",
+    "What archaeology can and cannot tell us about Pompeii",
+    "How the printing press changed the spread of information"
+  ],
+  "AI and technology": [
+    "How GPS works when satellite clocks experience relativity",
+    "What happens inside a modern semiconductor fabrication plant",
+    "How error-correcting codes make digital storage more reliable",
+    "What large language models do when they predict the next token",
+    "How undersea internet cables carry data between continents",
+    "How batteries store and release electrical energy",
+    "What quantum computers can and cannot do today"
+  ],
+  "Nature": [
+    "How trees exchange resources through fungal networks and what remains debated",
+    "Why some animals migrate thousands of miles",
+    "How tardigrades survive extreme conditions and the limits of that ability",
+    "How coral reefs respond to heat stress",
+    "Why octopuses have such unusual nervous systems",
+    "How monarch butterflies navigate during migration",
+    "How wetlands reduce flood risk and support wildlife"
+  ],
+  "Geography": [
+    "How the Great Rift Valley formed",
+    "Why some rivers change course over time",
+    "How the world's largest deltas are shaped by rivers and tides",
+    "Why Chile has so many different climate zones",
+    "How the Himalaya continue to rise",
+    "How ocean currents influence regional climates",
+    "Why some places experience midnight sun and polar night"
+  ],
+  "Business and economics": [
+    "How a central bank interest-rate decision reaches household borrowing costs",
+    "Why companies use supply chains with multiple suppliers",
+    "How insurance pools risk across many people",
+    "What inflation measures and why different households experience it differently",
+    "How a shipping container changed global trade",
+    "Why a currency exchange rate moves",
+    "How auctions allocate scarce goods"
+  ],
+  "Everyday explainers": [
+    "How noise-canceling headphones reduce steady background sounds",
+    "Why bread dough rises",
+    "How a refrigerator moves heat out of its interior",
+    "Why the sky changes color at sunrise and sunset",
+    "How touchscreens detect a finger",
+    "Why soap helps remove oil and microbes from skin",
+    "How a traffic light coordinates road users"
+  ]
+}

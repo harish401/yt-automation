@@ -1,0 +1,11 @@
+[Unit]
+Description=Run MysteryMind Tamil worker daily at 18:00 IST
+
+[Timer]
+OnCalendar=*-*-* 12:30:00 UTC
+Persistent=true
+RandomizedDelaySec=10m
+Unit=mysterymind-tamil.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,11 @@
+[Unit]
+Description=MysteryMind English daily generation and scheduled upload
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/mysterymind
+EnvironmentFile=/data/mysterymind/config/channels/english.env
+ExecStart=/opt/mysterymind/scripts/run_english_daily.sh
+TimeoutStartSec=6h

@@ -1,0 +1,77 @@
+{
+  "name": "MysteryMind AI — Daily 08:00 Asia/Kolkata",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "177d50a0-4668-44eb-bf21-f25e25bde911",
+      "name": "Daily at 08:00 IST",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/api/scheduler/trigger",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Scheduler-Token",
+              "value": "REPLACE_WITH_SCHEDULER_TRIGGER_TOKEN"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "19a274b9-8d24-484d-92a4-923a6a6bbd84",
+      "name": "Trigger local worker over authenticated HTTP",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Daily at 08:00 IST": {
+      "main": [
+        [
+          {
+            "node": "Trigger local worker over authenticated HTTP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata"
+  },
+  "versionId": "ac0bf93d-7db6-4e61-94cb-bf50e9b0232a",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
