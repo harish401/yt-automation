@@ -45,16 +45,16 @@ def classify_scene(scene: Scene, index: int, total: int) -> EditorialBeat:
     # Topic-specific motion beats must win over generic evidence cards.  These
     # are intentionally small, deterministic vocabularies so the renderer can
     # draw a meaningful diagram without inventing factual imagery.
-    if any(word in text for word in ("gulf stream", "atlantic", "northward", "eastern coast", "crossing the atlantic", "western europe", "arctic", "coasts")):
+    if any(word in text for word in ("gulf stream", "atlantic", "northward", "eastern coast", "crossing the atlantic", "western europe", "arctic", "coasts", "river map", "satellite map")):
         return EditorialBeat("map", values)
     if any(word in text for word in ("ocean current", "currents", "warm water", "heat and moisture", "flow north", "circulatory system")):
         return EditorialBeat("flow", values)
     if any(word in text for word in ("sinks", "sinking", "denser", "deep-ocean", "deep ocean", "salinity difference")):
         return EditorialBeat("sinking", values)
-    if any(word in text for word in ("temperature", "temperatures", "warm", "cold", "icy", "climate", "weather pattern")):
-        return EditorialBeat("temperature", values)
     if any(word in text for word in ("globe", "world map", "across the globe", "continents", "regional")):
         return EditorialBeat("map", values)
+    if any(word in text for word in ("temperature", "temperatures", "warm", "cold", "icy", "climate", "weather pattern")):
+        return EditorialBeat("temperature", values)
     if any(word in text for word in ("shockwave", "shock wave", "thunder", "expand explosively", "expanding air")):
         return EditorialBeat("shockwave", values)
     if any(word in text for word in ("sun", "temperature comparison", "five times hotter")):

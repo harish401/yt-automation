@@ -22,7 +22,7 @@ from .publishing import next_publish_time, publish_configuration
 from .research import Researcher, citations_markdown
 from .scene_planning import ScenePlanner
 from .script_generation import ScriptGenerator
-from .stock_assets import PexelsClient
+from .stock_assets import PexelsClient, SerpApiImageClient
 from .pixabay import PixabayClient
 from .subtitles import build_srt
 from .thumbnail import create_thumbnail
@@ -134,6 +134,12 @@ class Pipeline:
         self.tts = tts or PiperTTS(settings)
         if stock is not None:
             self.stock = stock
+        elif settings.stock_provider == "ollama":
+            from .stock_assets import OllamaImageClient
+            self.stock = OllamaImageClient(settings)
+        elif settings.stock_provider in {"huggingface", "hf"}:
+            from .stock_assets import HuggingFaceImageClient
+            self.stock = HuggingFaceImageClient(settings)
         elif settings.stock_provider in {"pixabay", "auto"}:
             self.stock = PixabayClient(settings)
         elif settings.stock_provider == "unsplash":
@@ -158,7 +164,13 @@ class Pipeline:
         if settings.video_render_style == "dynamic_documentary":
             from .dynamic_documentary import DynamicDocumentaryRenderer
             from .semantic_scene_planner import SemanticScenePlanner
-            self.renderer = renderer or DynamicDocumentaryRenderer(planner=SemanticScenePlanner(OllamaClient(settings)), render_style=settings.video_render_style)
+            # Search-backed image runs should be deterministic and fast: the
+            # scene planner already has a safe operator/monitor fallback when
+            # no LLM client is supplied.  Avoid an extra Ollama call here,
+            # which can block a render for minutes and does not affect the
+            # downloaded visual assets.
+            planner_client = None if settings.stock_provider in {"serpapi", "ollama", "huggingface", "hf"} else OllamaClient(settings)
+            self.renderer = renderer or DynamicDocumentaryRenderer(planner=SemanticScenePlanner(planner_client), render_style=settings.video_render_style)
             logger.info("renderer selected", extra={"video_render_style": settings.video_render_style, "renderer_class": self.renderer.__class__.__name__, "semantic_planner_class": self.renderer.planner.__class__.__name__})
             self.quality_gate = quality_gate or QualityGate(db, daily_upload_limit=int(os.getenv("YOUTUBE_DAILY_UPLOAD_LIMIT", "100")))
             self.thumbnail_fn = thumbnail_fn or create_thumbnail
@@ -414,6 +426,9 @@ class Pipeline:
             elif self.settings.stock_provider == "pixabay":
                 assets = PixabayClient(self.settings).fetch(episode.scenes, work_dir) if self.settings.pixabay_api_key else []
                 provider = "Pixabay video with original AppKit illustration fallback"
+            elif self.settings.stock_provider == "serpapi":
+                assets = SerpApiImageClient(self.settings).fetch(episode.scenes, work_dir)
+                provider = "SerpApi correlated Google Images with original illustration fallback"
             else:
                 assets = self.stock.fetch(episode.scenes, work_dir)
                 provider = "Pexels video with original AppKit illustration fallback" if self.settings.stock_provider == "pexels" else "original AppKit illustrations"
@@ -457,6 +472,10 @@ class Pipeline:
                     episode.description = episode.description.rstrip() + "\n\n" + credit_block
             logger.info("asset stage completed", extra={"job_id": job_id, "stage": "assets", "event": "stage_completed", "asset_count": len(assets), "elapsed_seconds": round(time.monotonic() - stage_started, 1)})
             build_srt(episode.scenes, work_dir / "captions.srt")
+            from .native_visuals import read_srt
+            from .visual_director import build_visual_plan, write_visual_plan
+            visual_plan_path = work_dir / "visual-plan.json"
+            write_visual_plan(visual_plan_path, build_visual_plan(episode.scenes, read_srt(work_dir / "captions.srt")))
             safe_json_write(work_dir / "episode.json", episode.to_dict())
             video = work_dir / "episode.mp4"
             existing = self.db.get_job(job_id) or {}
@@ -515,6 +534,7 @@ class Pipeline:
                 "narration_source_seconds": raw_duration, "narration_atempo": atempo,
                 "video": str(video), "render_style": self.settings.video_render_style,
                 "thumbnail": str(thumbnail), "citations": str(work_dir / "citations.md"),
+                "visual_plan": str(work_dir / "visual-plan.json"),
                 "assets": str(work_dir / "assets.json"), "quality": str(checks_path),
                 "sha256": sha256_file(video),
             }

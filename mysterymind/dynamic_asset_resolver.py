@@ -78,6 +78,11 @@ class DynamicAssetResolver:
             # The renderer will fail with this diagnostic before an MP4 can be
             # uploaded, making the missing mapping visible and actionable.
             resolved.append(ResolvedAsset(object_id, requested, "", "unresolved", confidence=0.0, fallback_reason=f"No local asset mapping for {requested!r}"))
+        # A correlated SERP image is a real scene asset. Keep semantic vector
+        # objects and add the photo as a background layer instead of silently
+        # dropping the downloaded image.
+        if stock_path and stock_path.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}:
+            resolved.append(ResolvedAsset("scene-photo", "scene_photo", "stock_image", "licensed_stock", str(stock_path), 0.8))
         if not resolved:
             resolved.append(ResolvedAsset("fallback", "", "", "unresolved", confidence=0.0, fallback_reason="Scene contained no visual objects"))
         return resolved

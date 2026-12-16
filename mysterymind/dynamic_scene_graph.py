@@ -95,7 +95,9 @@ class SceneGraph:
         if movement in {"pan", "tracking"}:
             pan = 100.0 * math.sin(progress * math.pi)
             return f"translate({pan:.2f},0)"
-        return ""
+        # svgwrite validates transform values; an empty attribute is invalid
+        # for static shots. Use an identity transform instead.
+        return "translate(0,0)"
 
     def render(self, drawing: svgwrite.Drawing, time: float, width: int, height: int) -> list[str]:
         root = drawing.g(transform=self.camera_transform(time, width, height))

@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import math
+import base64
+import mimetypes
+from functools import lru_cache
 from pathlib import Path
 from typing import Callable
 
@@ -222,8 +225,15 @@ def draw_asset(drawing: svgwrite.Drawing, asset: str, x: float, y: float, scale:
     return True
 
 
+@lru_cache(maxsize=128)
 def image_href(path: str | Path) -> str:
-    return Path(path).resolve().as_uri()
+    image_path = Path(path).resolve()
+    # CairoSVG does not reliably load local file:// URLs when rendering from
+    # an in-memory SVG. Embed the downloaded scene image so the final frame
+    # cannot silently lose the correlated visual.
+    payload = base64.b64encode(image_path.read_bytes()).decode("ascii")
+    mime = mimetypes.guess_type(image_path.name)[0] or "image/jpeg"
+    return f"data:{mime};base64,{payload}"
 
 
 def draw_image(drawing: svgwrite.Drawing, path: str | Path, x: float, y: float,
@@ -232,6 +242,6 @@ def draw_image(drawing: svgwrite.Drawing, path: str | Path, x: float, y: float,
     if not image_path.is_file():
         return False
     group = svgwrite.container.Group(transform=f"translate({x:.2f},{y:.2f}) rotate({rotation:.2f}) scale({scale:.4f})", opacity=max(0.0, min(1.0, opacity)))
-    group.add(svgwrite.image.Image(href=image_href(image_path), insert=(-420, -260), size=(840, 520), preserveAspectRatio="xMidYMid slice"))
+    group.add(svgwrite.image.Image(href=image_href(image_path), insert=(-960, -540), size=(1920, 1080), preserveAspectRatio="xMidYMid slice"))
     drawing.add(group)
     return True

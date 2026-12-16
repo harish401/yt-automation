@@ -158,6 +158,27 @@ def _fallback_plan(scene: Scene, scene_id: int) -> SemanticScenePlan:
         add("galaxy", "final-galaxy", 1320, 420, 1.0)
         actions.append("presenter points to the final constellation")
         camera = CameraPlan("medium", "push")
+    elif {"ai", "artificial", "intelligence", "image", "generation", "prompt", "gemini", "banana", "chatgpt", "coding", "language", "model", "models", "digital", "artist", "educator", "researcher"} & tokens:
+        # Product-comparison episodes need concrete visual objects even when
+        # the model only returns prose such as "creative workspace". Keep the
+        # mapping deterministic and local so the production renderer never
+        # falls back to a generic documentary board.
+        environment = "AI image generation studio"
+        layout = scene_id % 3
+        if layout == 1:
+            add("operator", "creator", 560, 650, 0.9)
+            add("monitor", "gemini-canvas", 1280, 500, 1.0)
+            add("route", "prompt-flow", 960, 500, 0.72)
+        elif layout == 2:
+            add("monitor", "chatgpt-canvas", 620, 500, 1.0)
+            add("documents", "prompt-notes", 1320, 620, 0.8)
+            add("route", "comparison-flow", 960, 480, 0.72)
+        else:
+            add("operator", "researcher", 620, 650, 0.88)
+            add("monitor", "model-output", 1320, 500, 1.0)
+            add("route", "evaluation-flow", 970, 500, 0.72)
+        actions.append("prompts become images and the two model outputs are compared")
+        camera = CameraPlan("wide", "pan")
     elif {"nasa", "telescope", "space", "galaxy", "cosmic", "universe", "roman", "hubble", "asteroid", "planet", "gaia", "milky", "star", "stars", "dark", "matter", "cluster", "clusters", "astronomy", "astronomical", "galactic", "orbit", "exoplanet"} & tokens:
         # Keep the deterministic fallback topic-aware when the LLM returns an
         # incomplete object schema. A generic board must never replace a

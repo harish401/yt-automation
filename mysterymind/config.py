@@ -67,6 +67,8 @@ class Settings:
     pexels_api_key: str
     pixabay_api_key: str
     unsplash_access_key: str
+    serpapi_key: str
+    hf_token: str
     google_client_secrets_file: Path
     google_token_file: Path
     youtube_channel_id: str
@@ -118,6 +120,8 @@ class Settings:
             pexels_api_key=os.getenv("PEXELS_API_KEY", ""),
             pixabay_api_key=os.getenv("PIXABAY_API_KEY", ""),
             unsplash_access_key=os.getenv("UNSPLASH_ACCESS_KEY", ""),
+            serpapi_key=os.getenv("SERPAPI_KEY", ""),
+            hf_token=os.getenv("HF_TOKEN", ""),
             google_client_secrets_file=_path_env("GOOGLE_CLIENT_SECRETS_FILE", "secrets/client_secret.json", root),
             google_token_file=_path_env("GOOGLE_TOKEN_FILE", "secrets/youtube-token.json", root),
             youtube_channel_id=os.getenv("YOUTUBE_CHANNEL_ID", "").strip(),
