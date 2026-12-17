@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import re
 import logging
+import os
 from typing import Any, Callable
 
 from .llm import OllamaClient
@@ -77,6 +78,12 @@ class ScriptGenerator:
                     "Trend topic has insufficient evidence coverage in retrieved source metadata "
                     f"(matched_terms={matched_terms or 'none'}); selecting a topic-bank fallback"
                 )
+        if os.getenv("MYSTERYMIND_SOURCE_FALLBACK_ONLY", "").lower() in {"1", "true", "yes"}:
+            logger.warning(
+                "source fallback only mode enabled",
+                extra={"job_id": job_id, "stage": "script", "event": "script_fallback_selected"},
+            )
+            return self._source_metadata_fallback(topic, sources)
         evidence = "\n".join(_format_evidence_source(source) for source in sources)
         valid_source_ids = ", ".join(source.source_id for source in sources)
         trend_guidance = ""
