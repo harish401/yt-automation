@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import shutil
 import logging
+import math
 import queue
 import subprocess
 import threading
@@ -85,19 +86,55 @@ class FFmpegRenderer:
         scene_durations: list[float] = []
         next_input = 0
         overlay_indices: dict[int, int] = {}
-        for index, scene in enumerate(scenes):
+        # A single generated image for a 50-second narration beat looks like
+        # a frozen slideshow.  Pollinations writes sibling files with
+        # ``_v02``/``_v03`` suffixes; flatten those into short timeline
+        # segments (normally ~6–8 seconds each) before building the graph.
+        render_segments: list[tuple[int, Scene, Path | None, float]] = []
+        pollinations_pool = sorted(
+            candidate for candidate in (work_dir / "assets").glob("pollinations_scene_*")
+            if candidate.is_file() and candidate.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}
+        )
+        for scene_index, scene in enumerate(scenes):
             duration = max(0.5, scene.end - scene.start)
+            asset = Path(scene.asset_path) if scene.asset_path and Path(scene.asset_path).is_file() else None
+            variants: list[Path | None] = [asset]
+            if asset and asset.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}:
+                variants.extend(sorted(
+                    candidate for candidate in asset.parent.glob(f"{asset.stem}_v*")
+                    if candidate.is_file() and candidate.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}
+                ))
+                if asset.name.startswith("pollinations_scene_"):
+                    # Never let a single generated still cover a long beat.
+                    # If the provider was rate-limited for some variants, use
+                    # the other topic-matched generated plates as temporary
+                    # coverage; the next run will fill the full set.
+                    desired = max(len(variants), math.ceil(duration / 8.0))
+                    for candidate in pollinations_pool:
+                        if candidate not in variants:
+                            variants.append(candidate)
+                        if len(variants) >= desired:
+                            break
+                    if len(variants) < desired:
+                        variants.extend(variants[: desired - len(variants)])
+            # Non-generated providers and fallback cards remain one segment.
+            if not asset:
+                variants = [None]
+            segment_duration = duration / len(variants)
+            for variant_asset in variants:
+                render_segments.append((scene_index, scene, variant_asset, segment_duration))
+
+        for segment_index, (scene_index, scene, asset, duration) in enumerate(render_segments):
             scene_durations.append(duration)
             # Give every clip enough tail for a clean dissolve at its boundary.
             clip_duration = duration + SCENE_TRANSITION_SECONDS
-            asset = Path(scene.asset_path) if scene.asset_path and Path(scene.asset_path).is_file() else None
             if asset:
                 if asset.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}:
                     command += ["-loop", "1", "-framerate", "30", "-i", str(asset)]
                 else:
                     command += ["-stream_loop", "-1", "-i", str(asset)]
             else:
-                command += ["-loop", "1", "-framerate", "30", "-i", str(scene_pngs[index])]
+                command += ["-loop", "1", "-framerate", "30", "-i", str(scene_pngs[scene_index])]
             source_input = next_input
             next_input += 1
             if asset:
@@ -106,7 +143,7 @@ class FFmpegRenderer:
                 # the canvas and makes the card look clipped.
                 frame_count = max(1, round(clip_duration * 30))
                 pan_x = f"(iw-iw/zoom)*on/{frame_count}"
-                pan_y = f"(ih-ih/zoom)*(1-on/{frame_count})" if index % 2 == 0 else f"(ih-ih/zoom)*on/{frame_count}"
+                pan_y = f"(ih-ih/zoom)*(1-on/{frame_count})" if segment_index % 2 == 0 else f"(ih-ih/zoom)*on/{frame_count}"
                 visual_filter = (
                     f"scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,fps=30,"
                     f"zoompan=z='min(1+0.06*on/{frame_count},1.06)':x='{pan_x}':y='{pan_y}':d=1:s=1920x1080:fps=30"
@@ -123,7 +160,7 @@ class FFmpegRenderer:
                     )
             graph.append(
                 f"[{source_input}:v]{visual_filter},trim=duration={clip_duration:.4f},"
-                f"setpts=PTS-STARTPTS,format=yuv420p[base{index}]"
+                f"setpts=PTS-STARTPTS,format=yuv420p[base{segment_index}]"
             )
             if asset:
                 # Scene-card inputs are optional.  When disabled, keep the
@@ -134,29 +171,29 @@ class FFmpegRenderer:
                 if self.overlay_scene_cards:
                     overlay_input = next_input
                     next_input += 1
-                    overlay_indices[index] = overlay_input
+                    overlay_indices[segment_index] = overlay_input
                 if self.overlay_scene_cards and self.editorial_enabled:
                     title_duration = min(4.2, clip_duration)
                     fade_out_start = max(0.0, title_duration - 0.42)
-                    command += ["-loop", "1", "-framerate", "30", "-t", f"{title_duration:.4f}", "-i", str(scene_pngs[index])]
-                    title_label = f"editorialtitle{index}"
+                    command += ["-loop", "1", "-framerate", "30", "-t", f"{title_duration:.4f}", "-i", str(scene_pngs[scene_index])]
+                    title_label = f"editorialtitle{segment_index}"
                     graph.append(
                         f"[{overlay_input}:v]format=rgba,fade=t=in:st=0:d=0.32:alpha=1,"
                         f"fade=t=out:st={fade_out_start:.4f}:d=0.42:alpha=1[{title_label}]"
                     )
                     graph.append(
-                        f"[base{index}][{title_label}]overlay=x=0:y=0:format=auto:"
-                        f"eof_action=pass:shortest=0:enable='between(t\\,0\\,{title_duration:.4f})'[scene{index}]"
+                        f"[base{segment_index}][{title_label}]overlay=x=0:y=0:format=auto:"
+                        f"eof_action=pass:shortest=0:enable='between(t\\,0\\,{title_duration:.4f})'[scene{segment_index}]"
                     )
                 elif self.overlay_scene_cards and overlay_input is not None:
-                    command += ["-i", str(scene_pngs[index])]
+                    command += ["-i", str(scene_pngs[scene_index])]
                     graph.append(
-                        f"[base{index}][{overlay_input}:v]overlay=x=0:y=0:format=auto:"
-                        f"eof_action=repeat:shortest=0[scene{index}]"
+                        f"[base{segment_index}][{overlay_input}:v]overlay=x=0:y=0:format=auto:"
+                        f"eof_action=repeat:shortest=0[scene{segment_index}]"
                     )
-                scene_labels.append(f"[scene{index}]" if self.overlay_scene_cards else f"[base{index}]")
+                scene_labels.append(f"[scene{segment_index}]" if self.overlay_scene_cards else f"[base{segment_index}]")
             else:
-                scene_labels.append(f"[base{index}]")
+                scene_labels.append(f"[base{segment_index}]")
 
         previous = scene_labels[0][1:-1]
         elapsed = scene_durations[0]

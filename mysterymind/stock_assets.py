@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 import shutil
 import subprocess
@@ -33,6 +34,7 @@ class SerpApiImageClient:
         asset_dir.mkdir(parents=True, exist_ok=True)
         manifest: list[dict] = []
         used: set[str] = set()
+        variant_count = max(1, min(6, int(os.getenv("POLLINATIONS_VARIANTS_PER_SCENE", "4"))))
         for index, scene in enumerate(scenes, start=1):
             query = (scene.search_terms.strip() or scene.visual_prompt or scene.heading)[:180]
             try:
@@ -100,6 +102,7 @@ class PollinationsImageClient:
         out_dir = job_dir / "assets"
         out_dir.mkdir(parents=True, exist_ok=True)
         manifest: list[dict] = []
+        variant_count = max(1, min(6, int(os.getenv("POLLINATIONS_VARIANTS_PER_SCENE", "4"))))
         for index, scene in enumerate(scenes, start=1):
             # Generate clean plate imagery.  Scene headings often contain the
             # episode title, so explicitly ban typography/posters/UI; captions
@@ -114,35 +117,42 @@ class PollinationsImageClient:
             stop = {"the", "story", "behind", "why", "it", "matters", "now", "original", "documentary"}
             keywords = [word for word in re.findall(r"[A-Za-z0-9]+", raw_subject) if word.lower() not in stop]
             subject = " ".join(keywords[:6]) or "the narrated topic"
-            shot = (
-                "wide establishing environment with relevant infrastructure"
-                if index % 3 == 1 else
-                "close-up of relevant tools, screens, and physical details"
-                if index % 3 == 2 else
-                "people actively investigating the situation in a real workplace"
-            )
-            prompt = (
-                f"cinematic real-world documentary photograph, landscape 16:9, "
-                f"{shot} related to {subject}, realistic lighting, "
-                "clean visual plate, no words, no letters, no typography, no captions, "
-                "no title card, no poster, no logo, no watermark, no user interface"
-            )
-            try:
-                query = urllib.parse.urlencode({"model": "flux", "width": 1344, "height": 768, "nologo": "true"})
-                url = self.API + urllib.parse.quote(prompt, safe="") + "?" + query
-                req = urllib.request.Request(url, headers={"Authorization": f"Bearer {self.settings.pollinations_api_key}", "User-Agent": "MysteryMindAI/0.1"})
-                with urllib.request.urlopen(req, timeout=180) as response:
-                    data = response.read(20 * 1024 * 1024 + 1)
-                if len(data) < 10_000 or not data.startswith((b"\x89PNG", b"\xff\xd8")):
+            attribution: dict[str, object] = {}
+            for variant in range(1, variant_count + 1):
+                shot = (
+                    "wide establishing environment with relevant infrastructure"
+                    if variant % 4 == 1 else
+                    "close-up of relevant tools, screens, and physical details"
+                    if variant % 4 == 2 else
+                    "people actively investigating the situation in a real workplace"
+                    if variant % 4 == 3 else
+                    "overhead view showing the surrounding system and connections"
+                )
+                prompt = (
+                    f"cinematic real-world documentary photograph, landscape 16:9, "
+                    f"{shot} related to {subject}, shot {variant} of {variant_count}, realistic lighting, "
+                    "clean visual plate, no words, no letters, no typography, no captions, "
+                    "no title card, no poster, no logo, no watermark, no user interface"
+                )
+                try:
+                    query = urllib.parse.urlencode({"model": "flux", "width": 1344, "height": 768, "nologo": "true", "seed": index * 100 + variant})
+                    url = self.API + urllib.parse.quote(prompt, safe="") + "?" + query
+                    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {self.settings.pollinations_api_key}", "User-Agent": "MysteryMindAI/0.1"})
+                    with urllib.request.urlopen(req, timeout=180) as response:
+                        data = response.read(20 * 1024 * 1024 + 1)
+                    if len(data) < 10_000 or not data.startswith((b"\x89PNG", b"\xff\xd8")):
+                        continue
+                    suffix = ".png" if data.startswith(b"\x89PNG") else ".jpg"
+                    suffix_name = "" if variant == 1 else f"_v{variant:02d}"
+                    path = out_dir / f"pollinations_scene_{index:02d}{suffix_name}{suffix}"
+                    path.write_bytes(data); path.chmod(0o600)
+                    if variant == 1:
+                        scene.asset_path = str(path)
+                        attribution = {"provider": "Pollinations AI", "model": "flux", "prompt": prompt, "asset_url": url, "license_url": "https://pollinations.ai/terms", "variants": variant_count}
+                        scene.attribution = attribution
+                    manifest.append({"scene": index, "variant": variant, "local_path": str(path), **attribution})
+                except (OSError, ValueError, urllib.error.HTTPError):
                     continue
-                suffix = ".png" if data.startswith(b"\x89PNG") else ".jpg"
-                path = out_dir / f"pollinations_scene_{index:02d}{suffix}"
-                path.write_bytes(data); path.chmod(0o600)
-                scene.asset_path = str(path)
-                scene.attribution = {"provider": "Pollinations AI", "model": "flux", "prompt": prompt, "asset_url": url, "license_url": "https://pollinations.ai/terms"}
-                manifest.append({"scene": index, "local_path": str(path), **scene.attribution})
-            except (OSError, ValueError, urllib.error.HTTPError):
-                continue
         return manifest
 
 
