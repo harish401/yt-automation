@@ -170,7 +170,9 @@ class DynamicDocumentaryRenderer:
         if unresolved:
             detail = ", ".join(f"{item.object_id}:{item.requested_asset}" for item in unresolved[:8])
             raise RuntimeError(f"Dynamic semantic assets unresolved; refusing generic documentary_board fallback: {detail}")
-        frame_dir = Path(tempfile.mkdtemp(prefix="mysterymind-dynamic-", dir="/private/tmp"))
+        # macOS uses /private/tmp; Linux Instabox exposes the portable system
+        # temp directory instead.
+        frame_dir = Path(tempfile.mkdtemp(prefix="mysterymind-dynamic-"))
         try:
             total = max(1, int(duration * self.render_fps))
             scene_index = 0
