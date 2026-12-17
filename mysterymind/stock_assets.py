@@ -35,8 +35,14 @@ class SerpApiImageClient:
         for index, scene in enumerate(scenes, start=1):
             query = (scene.search_terms.strip() or scene.visual_prompt or scene.heading)[:180]
             try:
-                params = urllib.parse.urlencode({"engine": "google_images", "q": query, "page": "1", "safe": "active", "aspect_ratio": "wide", "api_key": self.settings.serpapi_key})
-                request = urllib.request.Request(self.API + "?" + params, headers={"User-Agent": "MysteryMindAI/0.1"})
+                # Use the Authorization header instead of api_key in the URL.
+                # Instabox Secrets safely proxy headers, while query-string
+                # credentials would remain a non-working placeholder.
+                params = urllib.parse.urlencode({"engine": "google_images", "q": query, "page": "1", "safe": "active", "aspect_ratio": "wide"})
+                request = urllib.request.Request(
+                    self.API + "?" + params,
+                    headers={"User-Agent": "MysteryMindAI/0.1", "Authorization": f"Bearer {self.settings.serpapi_key}"},
+                )
                 with urllib.request.urlopen(request, timeout=30) as response:
                     payload = json.loads(response.read(3_000_000).decode("utf-8"))
                 result = next((item for item in payload.get("images", [])
