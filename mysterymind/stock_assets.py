@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import shutil
 import subprocess
 import tempfile
@@ -11,6 +12,8 @@ from pathlib import Path
 from .config import Settings
 from .models import Scene
 from .utils import safe_json_write
+
+logger = logging.getLogger("mysterymind.assets")
 
 
 class SerpApiImageClient:
@@ -63,7 +66,12 @@ class SerpApiImageClient:
                 manifest.append({"scene": index, "local_path": str(path), **attribution})
             except urllib.error.HTTPError as exc:
                 if exc.code in {401, 403}:
-                    raise RuntimeError(f"SerpApi rejected SERPAPI_KEY (HTTP {exc.code}); replace the key in .env") from exc
+                    # A revoked/expired search credential must not take down
+                    # the episode. Leave this scene unresolved so the
+                    # renderer's topic-specific procedural fallback can draw
+                    # it, and surface the provider failure in the log.
+                    logger.warning("SerpApi image request rejected; using procedural visual fallback", extra={"stage": "assets", "event": "asset_provider_fallback", "status": exc.code})
+                    break
                 continue
             except (OSError, ValueError, KeyError, json.JSONDecodeError):
                 continue
