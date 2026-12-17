@@ -199,7 +199,7 @@ Uncertainty notes must contain at least one concrete limitation, disputed interp
         usable = [source for source in sources if source.source_type != "encyclopedia"] or list(sources)
         if len(usable) < 2:
             raise RuntimeError("At least two sources are required for the source-metadata fallback")
-        scene_count = 8
+        scene_count = 3 if os.getenv("MYSTERYMIND_SMOKE_TEST", "").lower() in {"1", "true", "yes"} else 8
         scenes: list[Scene] = []
         for index in range(scene_count):
             source = usable[index % len(usable)]

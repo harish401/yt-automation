@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import urllib.parse
@@ -34,8 +35,13 @@ class QualityGate:
         self.ffprobe = ffprobe
 
     def check(self, job: dict, episode: Episode, sources: list[Source], video: Path, audio: Path, captions: Path, thumbnail: Path) -> list[QualityCheck]:
+        smoke = os.getenv("MYSTERYMIND_SMOKE_TEST", "").lower() in {"1", "true", "yes"}
+        min_words = 250 if smoke else 650
+        max_words = 500 if smoke else 1100
+        min_duration = 90 if smoke else 240
+        max_duration = 180 if smoke else 600
         checks = [
-            QualityCheck("script_word_count", 650 <= word_count(episode.script) <= 1100, f"{word_count(episode.script)} words (required 650-1100 for a complete episode)"),
+            QualityCheck("script_word_count", min_words <= word_count(episode.script) <= max_words, f"{word_count(episode.script)} words (required {min_words}-{max_words})"),
             QualityCheck("metadata", 12 <= len(episode.title) <= 100 and len(episode.description.encode("utf-8")) <= 5000 and 1 <= len(episode.tags) <= 15 and sum(map(len, episode.tags)) + len(episode.tags) <= 500, "title, description (UTF-8 bytes), and tag limits"),
             QualityCheck("source_references", self._sources_ok(sources, episode), f"{len(sources)} sources; at least two distinct, non-encyclopedia sources and one scholarly source must support claims"),
             QualityCheck("topic_duplicate", self._topic_unique(job), "topic is registered once for this job"),
@@ -54,9 +60,9 @@ class QualityGate:
             codec_ok = video_stream.get("codec_name") == "h264" and audio_stream.get("codec_name") == "aac"
             checks.extend([
                 QualityCheck("media_probe", True, "ffprobe recognized the final MP4"),
-                QualityCheck("duration", 240 <= duration <= 600, f"{duration:.2f}s (complete natural narration; accepted 240-600s)"),
+                QualityCheck("duration", min_duration <= duration <= max_duration, f"{duration:.2f}s (accepted {min_duration}-{max_duration}s)"),
                 QualityCheck("video_format", dimensions_ok and fps_ok and codec_ok, f"{video_stream.get('codec_name')} {video_stream.get('width')}x{video_stream.get('height')} at {video_stream.get('avg_frame_rate')}; audio {audio_stream.get('codec_name') or 'missing'}"),
-                QualityCheck("audio_present", bool(audio_stream) and audio.is_file() and probe_duration(audio, self.ffprobe) >= 240, "complete narration audio stream present"),
+                QualityCheck("audio_present", bool(audio_stream) and audio.is_file() and probe_duration(audio, self.ffprobe) >= min_duration, "complete narration audio stream present"),
                 QualityCheck("black_frames", self._no_long_black(video), "blackdetect found no sustained all-black intervals"),
             ])
         except (OSError, RuntimeError, ValueError, KeyError, json.JSONDecodeError) as exc:
