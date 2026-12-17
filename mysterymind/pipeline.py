@@ -22,7 +22,7 @@ from .publishing import next_publish_time, publish_configuration
 from .research import Researcher, citations_markdown
 from .scene_planning import ScenePlanner
 from .script_generation import ScriptGenerator
-from .stock_assets import PexelsClient, SerpApiImageClient
+from .stock_assets import PexelsClient, SerpApiImageClient, PollinationsImageClient
 from .pixabay import PixabayClient
 from .subtitles import build_srt
 from .thumbnail import create_thumbnail
@@ -178,7 +178,14 @@ class Pipeline:
             return
         stickman_enabled = settings.video_render_style in {"stickman", "stickman_with_shorts", "editorial_with_shorts"}
         editorial_enabled = settings.video_render_style in {"editorial", "editorial_with_shorts"}
-        self.renderer = renderer or FFmpegRenderer(stickman_enabled=stickman_enabled, editorial_enabled=editorial_enabled)
+        # image_storyboard is deliberately asset-first: each downloaded image
+        # is the only visual for its narration scene.  No legacy title cards,
+        # stickman overlays, or generic editorial art are composited on top.
+        self.renderer = renderer or FFmpegRenderer(
+            stickman_enabled=stickman_enabled,
+            editorial_enabled=editorial_enabled,
+            overlay_scene_cards=settings.video_render_style != "image_storyboard",
+        )
         self.quality_gate = quality_gate or QualityGate(db, daily_upload_limit=int(os.getenv("YOUTUBE_DAILY_UPLOAD_LIMIT", "100")))
         self.thumbnail_fn = thumbnail_fn or create_thumbnail
         self.uploader = uploader
@@ -429,6 +436,9 @@ class Pipeline:
             elif self.settings.stock_provider == "serpapi":
                 assets = SerpApiImageClient(self.settings).fetch(episode.scenes, work_dir)
                 provider = "SerpApi correlated Google Images with original illustration fallback"
+            elif self.settings.stock_provider in {"pollinations", "pollination"}:
+                assets = PollinationsImageClient(self.settings).fetch(episode.scenes, work_dir)
+                provider = "Pollinations AI generated images with original illustration fallback"
             else:
                 assets = self.stock.fetch(episode.scenes, work_dir)
                 provider = "Pexels video with original AppKit illustration fallback" if self.settings.stock_provider == "pexels" else "original AppKit illustrations"

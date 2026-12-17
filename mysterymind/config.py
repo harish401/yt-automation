@@ -69,6 +69,7 @@ class Settings:
     unsplash_access_key: str
     serpapi_key: str
     hf_token: str
+    pollinations_api_key: str
     google_client_secrets_file: Path
     google_token_file: Path
     youtube_channel_id: str
@@ -94,8 +95,8 @@ class Settings:
         rss = tuple(v.strip() for v in os.getenv("RESEARCH_RSS_FEEDS", "").split(",") if v.strip())
         trend_regions = tuple(dict.fromkeys(v.strip().upper() for v in os.getenv("TREND_REGIONS", "IN,US,GB,CA,AU,DE,FR,BR,JP").split(",") if v.strip()))
         video_render_style = os.getenv("VIDEO_RENDER_STYLE", "legacy").strip().lower()
-        if video_render_style not in {"legacy", "stickman", "stickman_with_shorts", "editorial", "editorial_with_shorts", "coded_editorial", "animated_2d", "dynamic_documentary"}:
-            raise ValueError("VIDEO_RENDER_STYLE must be legacy, stickman, stickman_with_shorts, editorial, editorial_with_shorts, coded_editorial, animated_2d, or dynamic_documentary")
+        if video_render_style not in {"legacy", "stickman", "stickman_with_shorts", "editorial", "editorial_with_shorts", "image_storyboard", "coded_editorial", "animated_2d", "dynamic_documentary"}:
+            raise ValueError("VIDEO_RENDER_STYLE must be legacy, stickman, stickman_with_shorts, editorial, editorial_with_shorts, image_storyboard, coded_editorial, animated_2d, or dynamic_documentary")
         return cls(
             root=root,
             host=os.getenv("APP_HOST", "127.0.0.1"),
@@ -122,6 +123,7 @@ class Settings:
             unsplash_access_key=os.getenv("UNSPLASH_ACCESS_KEY", ""),
             serpapi_key=os.getenv("SERPAPI_KEY", ""),
             hf_token=os.getenv("HF_TOKEN", ""),
+            pollinations_api_key=os.getenv("POLLINATIONS_API_KEY", os.getenv("Pollination_KEY", "")),
             google_client_secrets_file=_path_env("GOOGLE_CLIENT_SECRETS_FILE", "secrets/client_secret.json", root),
             google_token_file=_path_env("GOOGLE_TOKEN_FILE", "secrets/youtube-token.json", root),
             youtube_channel_id=os.getenv("YOUTUBE_CHANNEL_ID", "").strip(),
