@@ -138,7 +138,10 @@ class Pipeline:
                 target_minutes = float(os.getenv("MYSTERYMIND_TARGET_MINUTES", "7"))
             except ValueError:
                 target_minutes = 7.0
-            target_words = int(max(650, min(1800, round(target_minutes * 136))))
+            # Keep short previews genuinely short: Piper averages about
+            # 136 spoken words/minute, so a three-minute request is roughly
+            # 400 words rather than the old hard 650-word floor.
+            target_words = int(max(300, min(1800, round(target_minutes * 136))))
             self.script_generator = ScriptGenerator(
                 llm,
                 min_words=round(target_words * 0.90),

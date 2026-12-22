@@ -90,7 +90,7 @@ class ScriptGenerator:
         if topic.source == "google_trends":
             trend_guidance = "This topic was selected from current Google Trends as an audience-interest signal only; trend rank, approximate traffic, and region count are not evidence for story claims. Build a compelling mini-documentary around what the supplied independent sources verify: open with the confirmed event or a clear question, add background and a meaningful turning point, explain why it matters, and close with a grounded takeaway. Pin fast-changing facts to the dates in the sources. Do not say an event happened today unless the evidence gives that date, and do not claim a topic is trending worldwide based on a sample of countries.\n"
         prior_issues: list[str] = []
-        scene_min_words = max(65, self.min_words // 10)
+        scene_min_words = max(30, self.min_words // 10)
         scene_max_words = max(scene_min_words + 10, self.max_words // 10)
         correction = f"RUNTIME OVERRIDE: write {scene_min_words}-{scene_max_words} words in each of the 10 scenes, for {self.min_words}-{self.max_words} total words. This override takes precedence over any shorter generic example in the prompt."
         last_audit_error: str | None = None
@@ -292,7 +292,7 @@ Uncertainty notes must contain at least one concrete limitation, disputed interp
             extra={"job_id": job_id, "stage": "script", "event": "script_expansion_started", "word_count": current_words},
         )
         evidence = "\n".join(_format_evidence_source(source) for source in sources)
-        scene_min_words = max(65, self.min_words // max(1, len(compact_segments)))
+        scene_min_words = max(30, self.min_words // max(1, len(compact_segments)))
         scene_max_words = max(scene_min_words + 10, self.max_words // max(1, len(compact_segments)))
         expanded = self.llm.generate_json(
             f"""Expand this short documentary narration while preserving its verified meaning.
