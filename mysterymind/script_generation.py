@@ -90,7 +90,9 @@ class ScriptGenerator:
         if topic.source == "google_trends":
             trend_guidance = "This topic was selected from current Google Trends as an audience-interest signal only; trend rank, approximate traffic, and region count are not evidence for story claims. Build a compelling mini-documentary around what the supplied independent sources verify: open with the confirmed event or a clear question, add background and a meaningful turning point, explain why it matters, and close with a grounded takeaway. Pin fast-changing facts to the dates in the sources. Do not say an event happened today unless the evidence gives that date, and do not claim a topic is trending worldwide based on a sample of countries.\n"
         prior_issues: list[str] = []
-        correction = ""
+        scene_min_words = max(65, self.min_words // 10)
+        scene_max_words = max(scene_min_words + 10, self.max_words // 10)
+        correction = f"RUNTIME OVERRIDE: write {scene_min_words}-{scene_max_words} words in each of the 10 scenes, for {self.min_words}-{self.max_words} total words. This override takes precedence over any shorter generic example in the prompt."
         last_audit_error: str | None = None
         for attempt in range(3):
             logger.info(
@@ -290,6 +292,8 @@ Uncertainty notes must contain at least one concrete limitation, disputed interp
             extra={"job_id": job_id, "stage": "script", "event": "script_expansion_started", "word_count": current_words},
         )
         evidence = "\n".join(_format_evidence_source(source) for source in sources)
+        scene_min_words = max(65, self.min_words // max(1, len(compact_segments)))
+        scene_max_words = max(scene_min_words + 10, self.max_words // max(1, len(compact_segments)))
         expanded = self.llm.generate_json(
             f"""Expand this short documentary narration while preserving its verified meaning.
 TOPIC: {topic.title}
@@ -300,7 +304,7 @@ EVIDENCE PACKET:
 CURRENT SEGMENTS:
 {json.dumps(compact_segments, ensure_ascii=False)}
 
-Return JSON with one key, narration_segments. Keep exactly {len(compact_segments)} scenes in the same order. Preserve each heading, visual_prompt, search_terms, and source_ids exactly; use only these valid IDs: {valid_ids}. Expand each scene's text to 65-110 spoken words so the whole narration reaches at least {self.min_words} words. Keep the original facts and meaning. Add only explanation and transitions supported by the evidence packet; do not invent details, events, quotations, dates, numbers, studies, or advice. Do not add source IDs to the spoken text.""",
+Return JSON with one key, narration_segments. Keep exactly {len(compact_segments)} scenes in the same order. Preserve each heading, visual_prompt, search_terms, and source_ids exactly; use only these valid IDs: {valid_ids}. Expand each scene's text to {scene_min_words}-{scene_max_words} spoken words so the whole narration reaches {self.min_words}-{self.max_words} words. Keep the original facts and meaning. Add only explanation and transitions supported by the evidence packet; do not invent details, events, quotations, dates, numbers, studies, or advice. Do not add source IDs to the spoken text.""",
             temperature=0.15,
             num_predict=4500,
             purpose="episode_script_expansion",

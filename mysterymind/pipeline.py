@@ -128,9 +128,25 @@ class Pipeline:
         self.settings, self.db = settings, db
         self.researcher = researcher or Researcher(settings)
         llm = OllamaClient(settings)
-        self.script_generator = script_generator or ScriptGenerator(llm, source_recovery=lambda topic, sources, error: self.researcher.search(
-            f"{topic.title}. Verify this rejected evidence claim with primary sources: {error[:500]}", supplemental=sources,
-        ))
+        if script_generator is not None:
+            self.script_generator = script_generator
+        else:
+            # The configured Piper voice speaks roughly 2.2–2.4 words/sec.
+            # Make the requested runtime explicit so a “10 minute” run does
+            # not silently produce a two-minute cut.
+            try:
+                target_minutes = float(os.getenv("MYSTERYMIND_TARGET_MINUTES", "7"))
+            except ValueError:
+                target_minutes = 7.0
+            target_words = int(max(650, min(1800, round(target_minutes * 136))))
+            self.script_generator = ScriptGenerator(
+                llm,
+                min_words=round(target_words * 0.90),
+                max_words=round(target_words * 1.10),
+                source_recovery=lambda topic, sources, error: self.researcher.search(
+                    f"{topic.title}. Verify this rejected evidence claim with primary sources: {error[:500]}", supplemental=sources,
+                ),
+            )
         self.tts = tts or PiperTTS(settings)
         if stock is not None:
             self.stock = stock
@@ -172,6 +188,14 @@ class Pipeline:
             planner_client = None if settings.stock_provider in {"serpapi", "ollama", "huggingface", "hf"} else OllamaClient(settings)
             self.renderer = renderer or DynamicDocumentaryRenderer(planner=SemanticScenePlanner(planner_client), render_style=settings.video_render_style)
             logger.info("renderer selected", extra={"video_render_style": settings.video_render_style, "renderer_class": self.renderer.__class__.__name__, "semantic_planner_class": self.renderer.planner.__class__.__name__})
+            self.quality_gate = quality_gate or QualityGate(db, daily_upload_limit=int(os.getenv("YOUTUBE_DAILY_UPLOAD_LIMIT", "100")))
+            self.thumbnail_fn = thumbnail_fn or create_thumbnail
+            self.uploader = uploader
+            return
+        if settings.video_render_style == "cartoon_documentary":
+            from .cartoon_documentary import CartoonDocumentaryRenderer
+            self.renderer = renderer or CartoonDocumentaryRenderer()
+            logger.info("renderer selected", extra={"video_render_style": settings.video_render_style, "renderer_class": self.renderer.__class__.__name__})
             self.quality_gate = quality_gate or QualityGate(db, daily_upload_limit=int(os.getenv("YOUTUBE_DAILY_UPLOAD_LIMIT", "100")))
             self.thumbnail_fn = thumbnail_fn or create_thumbnail
             self.uploader = uploader
@@ -403,9 +427,14 @@ class Pipeline:
             # Stage 4: licensed footage is optional; title-card graphics are the default fallback.
             stage_started = time.monotonic()
             logger.info("asset stage started", extra={"job_id": job_id, "stage": "assets", "event": "stage_started", "scene_count": len(episode.scenes)})
-            if self.settings.video_render_style in {"coded_editorial", "animated_2d"}:
+            if self.settings.video_render_style in {"coded_editorial", "animated_2d", "cartoon_documentary"}:
                 assets = []
-                provider = "original SVG documentary graphics (stock providers disabled)" if self.settings.video_render_style == "animated_2d" else "original coded editorial graphics (stock providers disabled)"
+                if self.settings.video_render_style == "animated_2d":
+                    provider = "original SVG documentary graphics (stock providers disabled)"
+                elif self.settings.video_render_style == "cartoon_documentary":
+                    provider = "original Pillow 2D scene graph (stock providers disabled)"
+                else:
+                    provider = "original coded editorial graphics (stock providers disabled)"
             elif self.settings.stock_provider == "auto":
                 # Preferred visual cascade: Pixabay moving footage, Unsplash
                 # stills only for scenes without a clip, then original scene

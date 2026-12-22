@@ -95,6 +95,12 @@ class CoreTests(unittest.TestCase):
             renderer = Pipeline(settings, Database(settings.db_path)).renderer
             self.assertEqual(renderer.__class__.__name__, "DynamicDocumentaryRenderer")
 
+    def test_cartoon_documentary_uses_the_pillow_scene_renderer(self):
+        with tempfile.TemporaryDirectory() as temp:
+            settings = make_settings(Path(temp), video_render_style="cartoon_documentary")
+            renderer = Pipeline(settings, Database(settings.db_path)).renderer
+            self.assertEqual(renderer.__class__.__name__, "CartoonDocumentaryRenderer")
+
     def test_auto_pexels_fills_only_unassigned_scenes(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

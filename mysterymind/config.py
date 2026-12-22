@@ -95,8 +95,8 @@ class Settings:
         rss = tuple(v.strip() for v in os.getenv("RESEARCH_RSS_FEEDS", "").split(",") if v.strip())
         trend_regions = tuple(dict.fromkeys(v.strip().upper() for v in os.getenv("TREND_REGIONS", "IN,US,GB,CA,AU,DE,FR,BR,JP").split(",") if v.strip()))
         video_render_style = os.getenv("VIDEO_RENDER_STYLE", "legacy").strip().lower()
-        if video_render_style not in {"legacy", "stickman", "stickman_with_shorts", "editorial", "editorial_with_shorts", "image_storyboard", "coded_editorial", "animated_2d", "dynamic_documentary"}:
-            raise ValueError("VIDEO_RENDER_STYLE must be legacy, stickman, stickman_with_shorts, editorial, editorial_with_shorts, image_storyboard, coded_editorial, animated_2d, or dynamic_documentary")
+        if video_render_style not in {"legacy", "stickman", "stickman_with_shorts", "editorial", "editorial_with_shorts", "image_storyboard", "coded_editorial", "animated_2d", "dynamic_documentary", "cartoon_documentary"}:
+            raise ValueError("VIDEO_RENDER_STYLE must be legacy, stickman, stickman_with_shorts, editorial, editorial_with_shorts, image_storyboard, coded_editorial, animated_2d, dynamic_documentary, or cartoon_documentary")
         return cls(
             root=root,
             host=os.getenv("APP_HOST", "127.0.0.1"),
