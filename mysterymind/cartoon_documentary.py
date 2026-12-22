@@ -315,7 +315,95 @@ def _family_scene(canvas: _Canvas, index: int, local: float, duration: float) ->
 
 
 def _space_scene(canvas: _Canvas, index: int, local: float, duration: float) -> None:
+    variant = index % 6
     progress = (local / max(.1, duration))
+
+    # Space stories often contain several consecutive scenes.  Keep the
+    # palette coherent, but change the visual grammar so each beat has a
+    # different hero object instead of repeating one rocket card.
+    if variant == 1:
+        canvas.rect((80, 90, 1200, 600), (13, 24, 48, 255), 22)
+        earth_x, earth_y = 330, 430
+        canvas.ellipse((earth_x - 150, earth_y - 150, earth_x + 150, earth_y + 150), (62, 104, 184, 255))
+        canvas.ellipse((earth_x - 112, earth_y - 120, earth_x + 118, earth_y + 120), (57, 143, 103, 180))
+        sat_x = 820 + math.sin(local * .7) * 45
+        sat_y = 260 + math.cos(local * .6) * 30
+        canvas.rect((sat_x - 38, sat_y - 30, sat_x + 38, sat_y + 30), (224, 228, 232), 8)
+        canvas.rect((sat_x - 190, sat_y - 18, sat_x - 50, sat_y + 18), (70, 145, 204), 4)
+        canvas.rect((sat_x + 50, sat_y - 18, sat_x + 190, sat_y + 18), (70, 145, 204), 4)
+        canvas.line(((sat_x, sat_y + 30), (sat_x, sat_y + 105)), (242, 180, 76), 5)
+        for i in range(5):
+            y = 170 + i * 48
+            canvas.line(((560, y), (sat_x - 55, sat_y + (i - 2) * 19)), (255, 204, 95, 190), 3)
+        canvas.text(92, 88, "SATELLITE SIGNAL", 25, (255, 198, 71), bold=True, anchor="la")
+        canvas.text(95, 132, "clock sync keeps the map alive", 23, (240, 240, 240), anchor="la")
+        return
+    if variant == 2:
+        canvas.rect((100, 110, 1180, 600), (19, 28, 57, 255), 24)
+        canvas.ellipse((640, 290, 900, 550), (62, 104, 184, 255))
+        canvas.ellipse((674, 320, 875, 520), (57, 143, 103, 180))
+        for x, label, speed, color in ((300, "GROUND CLOCK", "steady", (83, 209, 185)), (1000, "ORBIT CLOCK", "fast", (245, 160, 78))):
+            canvas.ellipse((x - 105, 210, x + 105, 420), (236, 238, 229), outline=color, width=8)
+            canvas.ellipse((x - 8, 307, x + 8, 323), color)
+            angle = local * (1.0 if x < 500 else 1.7)
+            canvas.line(((x, 315), (x + math.cos(angle) * 62, 315 + math.sin(angle) * 62)), (42, 48, 62), 6)
+            canvas.line(((x, 315), (x + math.cos(angle * .13) * 82, 315 + math.sin(angle * .13) * 82)), (42, 48, 62), 4)
+            canvas.text(x, 458, label, 19, color, bold=True)
+            canvas.text(x, 490, speed, 18, (245, 245, 245))
+        canvas.line(((405, 315), (595, 315)), (255, 204, 95), 4)
+        canvas.line(((945, 315), (755, 315)), (255, 204, 95), 4)
+        canvas.text(640, 150, "TIME DILATION", 27, (255, 198, 71), bold=True)
+        return
+    if variant == 3:
+        canvas.rect((90, 95, 1190, 610), (226, 229, 214), 22)
+        for x in range(170, 1180, 90):
+            canvas.line(((x, 150), (x, 645)), (102, 139, 129, 90), 2)
+        for y in range(160, 650, 70):
+            canvas.line(((140, y), (1210, y)), (102, 139, 129, 90), 2)
+        phone_x, phone_y = 680, 470 + math.sin(local * 1.3) * 15
+        canvas.rect((phone_x - 42, phone_y - 75, phone_x + 42, phone_y + 75), (37, 49, 67), 10)
+        canvas.rect((phone_x - 30, phone_y - 54, phone_x + 30, phone_y + 50), (88, 197, 211), 5)
+        canvas.ellipse((phone_x - 9, phone_y + 56, phone_x + 9, phone_y + 74), (248, 198, 83))
+        satellites = [(280, 220), (1030, 220), (1010, 570)]
+        for sx, sy in satellites:
+            canvas.ellipse((sx - 24, sy - 24, sx + 24, sy + 24), (240, 242, 245), outline=(236, 105, 72), width=5)
+            canvas.line(((sx - 42, sy), (sx + 42, sy)), (70, 145, 204), 7)
+            canvas.line(((sx, sy - 42), (sx, sy + 42)), (70, 145, 204), 7)
+            canvas.line(((sx, sy), (phone_x, phone_y)), (194, 63, 73, 200), 4)
+        canvas.text(135, 130, "THREE SIGNALS", 27, (52, 83, 80), bold=True, anchor="la")
+        canvas.text(140, 170, "triangulation finds the position", 22, (52, 83, 80), anchor="la")
+        return
+    if variant == 4:
+        canvas.rect((100, 100, 1180, 610), (20, 17, 42), 22)
+        cx, cy = 810, 370
+        for radius, color, width in ((220, (235, 117, 177, 150), 8), (150, (115, 177, 238, 180), 6), (88, (248, 204, 100, 210), 4)):
+            canvas.arc((cx - radius, cy - radius * .62, cx + radius, cy + radius * .62), 18, 345, fill=color, width=width)
+        canvas.ellipse((cx - 36, cy - 36, cx + 36, cy + 36), (255, 197, 83))
+        canvas.line(((220, 500), (355, 350)), (225, 230, 215), 14)
+        canvas.line(((355, 350), (500, 500)), (225, 230, 215), 14)
+        canvas.ellipse((325, 325, 385, 385), (52, 54, 67), outline=(245, 196, 82), width=5)
+        canvas.line(((355, 385), (355, 560)), (52, 54, 67), 9)
+        canvas.text(135, 145, "LOOKING DEEPER", 27, (255, 198, 71), bold=True, anchor="la")
+        canvas.text(135, 188, "a telescope turns light into evidence", 22, (240, 240, 240), anchor="la")
+        return
+    if variant == 5:
+        canvas.rect((100, 100, 1180, 610), (20, 27, 50), 22)
+        canvas.text(145, 145, "ORBIT DATA", 27, (255, 198, 71), bold=True, anchor="la")
+        points = []
+        for i in range(9):
+            x = 180 + i * 105
+            y = 470 - i * 25 - math.sin(local * 1.2 + i * .8) * 45
+            points.append((x, y))
+        canvas.line(points, (89, 225, 193), 6)
+        for i, (x, y) in enumerate(points):
+            canvas.ellipse((x - 10, y - 10, x + 10, y + 10), (248, 195, 82))
+            canvas.text(x, y + 35, str(i + 1), 17, (230, 230, 230))
+        canvas.line(((180, 525), (1080, 525)), (228, 232, 235), 3)
+        canvas.line(((180, 210), (180, 525)), (228, 232, 235), 3)
+        canvas.text(180, 560, "seconds", 18, (228, 232, 235), anchor="la")
+        canvas.text(142, 245, "clock correction", 20, (89, 225, 193), anchor="la")
+        return
+
     cx, cy = 680 + math.sin(local * .7) * 35, 370 + math.sin(local * .4) * 18
     canvas.ellipse((cx - 130, cy - 130, cx + 130, cy + 130), (67, 108, 190, 255))
     canvas.ellipse((cx - 95, cy - 102, cx + 120, cy + 112), (57, 143, 103, 180))
