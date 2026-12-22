@@ -50,7 +50,7 @@ def main() -> int:
     subtitle_path = work_dir / "captions.srt"
     with subtitle_path.open("w", encoding="utf-8") as handle:
         for index, scene in enumerate(scenes, start=1):
-            words = " ".join(scene.narration.split()[:12])
+            words = f"{scene.heading}: " + " ".join(scene.narration.split()[:10])
             handle.write(f"{index}\n{_srt_time(scene.start)} --> {_srt_time(scene.end)}\n{words}\n\n")
 
     renderer = CartoonDocumentaryRenderer(render_fps=12)

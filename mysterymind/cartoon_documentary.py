@@ -104,6 +104,25 @@ def _scene_title(scene: Scene) -> str:
     return value[:46] if value else "The story behind the data"
 
 
+def _hero_object(theme: str, index: int) -> str:
+    variants = {
+        "space": (
+            "planet_and_rocket", "satellite_signal", "paired_clocks",
+            "gps_triangulation", "telescope_and_galaxy", "orbit_data_chart",
+            "space_station", "relativity_grid",
+        ),
+        "science": ("researcher_and_brain", "lab_monitor", "evidence_nodes"),
+        "finance": ("animated_bar_chart", "trend_line", "comparison_bars"),
+        "map": ("map_and_route", "border_map", "route_timeline"),
+        "technology": ("terminal_and_signal", "network_nodes", "device_flow"),
+        "family": ("father_baby_or_family", "new_chapter", "bonding_scene"),
+        "environment": ("earth_and_particles", "forest_layers", "ocean_current"),
+        "people": ("two_characters", "conversation", "question_card"),
+    }
+    options = variants.get(theme, variants["people"])
+    return options[index % len(options)]
+
+
 def _background(canvas: _Canvas, theme: str, index: int, local: float) -> None:
     palettes = {
         "family": ((55, 70, 104), (39, 48, 66)),
@@ -315,7 +334,7 @@ def _family_scene(canvas: _Canvas, index: int, local: float, duration: float) ->
 
 
 def _space_scene(canvas: _Canvas, index: int, local: float, duration: float) -> None:
-    variant = index % 6
+    variant = index % 8
     progress = (local / max(.1, duration))
 
     # Space stories often contain several consecutive scenes.  Keep the
@@ -402,6 +421,41 @@ def _space_scene(canvas: _Canvas, index: int, local: float, duration: float) -> 
         canvas.line(((180, 210), (180, 525)), (228, 232, 235), 3)
         canvas.text(180, 560, "seconds", 18, (228, 232, 235), anchor="la")
         canvas.text(142, 245, "clock correction", 20, (89, 225, 193), anchor="la")
+        return
+    if variant == 6:
+        canvas.rect((95, 95, 1185, 610), (17, 25, 49), 24)
+        canvas.text(140, 140, "ORBITAL HOME", 27, (255, 198, 71), bold=True, anchor="la")
+        canvas.text(142, 180, "a machine built for the long view", 22, (235, 240, 245), anchor="la")
+        cx, cy = 700, 390
+        canvas.ellipse((cx - 95, cy - 95, cx + 95, cy + 95), (68, 83, 116), outline=(240, 200, 91), width=6)
+        for i in range(6):
+            angle = local * .25 + i * math.pi / 3
+            x = cx + math.cos(angle) * 150
+            y = cy + math.sin(angle) * 105
+            canvas.line(((cx + math.cos(angle) * 95, cy + math.sin(angle) * 95), (x, y)), (104, 207, 218), 5)
+            canvas.rect((x - 37, y - 25, x + 37, y + 25), (226, 230, 235), 7)
+        canvas.ellipse((280, 345, 380, 445), (62, 104, 184, 255))
+        canvas.ellipse((302, 362, 377, 433), (57, 143, 103, 180))
+        canvas.arc((220, 315, 440, 475), 190, 345, fill=(250, 215, 123), width=4)
+        return
+    if variant == 7:
+        canvas.rect((95, 100, 1185, 610), (21, 23, 47), 24)
+        canvas.text(140, 145, "RELATIVITY FIELD", 27, (255, 198, 71), bold=True, anchor="la")
+        canvas.text(142, 185, "mass bends the clock's path", 22, (235, 240, 245), anchor="la")
+        for y in range(250, 610, 55):
+            points = []
+            for x in range(150, 1170, 35):
+                bend = 92 * math.exp(-((x - 700) / 220) ** 2) * math.sin((y - 250) / 105 + local * .6)
+                points.append((x, y + bend))
+            canvas.line(points, (85, 170, 195, 150), 2)
+        for x in range(150, 1170, 70):
+            points = []
+            for y in range(220, 620, 28):
+                bend = 72 * math.exp(-((y - 420) / 170) ** 2) * math.sin((x - 150) / 145 + local * .5)
+                points.append((x + bend, y))
+            canvas.line(points, (235, 132, 185, 125), 2)
+        canvas.ellipse((620, 340, 780, 500), (248, 198, 82, 230))
+        canvas.ellipse((650, 370, 750, 470), (24, 27, 47))
         return
 
     cx, cy = 680 + math.sin(local * .7) * 35, 370 + math.sin(local * .4) * 18
@@ -556,7 +610,7 @@ class CartoonDocumentaryRenderer:
                 "semantic_subject": theme,
                 "resolved_asset": "procedural_2d_scene_graph",
                 "background": theme,
-                "hero_object": {"family": "father_baby_or_family", "space": "planet_and_rocket", "science": "researcher_and_brain", "finance": "animated_bar_chart", "map": "map_and_route", "technology": "terminal_and_signal", "environment": "earth_and_particles", "people": "two_characters"}[theme],
+                "hero_object": _hero_object(theme, index - 1),
                 "animation_events": ["camera_push", "phase_change_every_4s", "object_motion", "caption_sync", "crossfade_transition"],
                 "renderer_class": self.renderer_class,
                 "renderer_function": "CartoonDocumentaryRenderer._draw_scene -> Pillow primitives -> FFmpeg",
